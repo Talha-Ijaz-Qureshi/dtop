@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
+# Print the iGPU's wattages
 # Install msr-tools from ur package manager
+# chmod +x igpu.sh && ./igpu.sh
 
 set -euo pipefail
 
