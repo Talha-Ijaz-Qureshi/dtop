@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+# Install msr-tools from ur package manager
+
+set -euo pipefail
+
+if ! lsmod | grep -q '^msr '; then
+    sudo modprobe msr
+fi
+
+unit_raw=$(sudo rdmsr -d 0x606)
+energy_unit_bits=$(( (unit_raw >> 8) & 0x1f ))
+prev_raw=$(sudo rdmsr -d 0x641)
+prev=$(( prev_raw & 0xffffffff ))
+prev_ts=$(date +%s.%N)
+
+while true; do
+    sleep 1
+
+    cur_raw=$(sudo rdmsr -d 0x641)
+    cur=$(( cur_raw & 0xffffffff ))
+    cur_ts=$(date +%s.%N)
+    delta=$(( (cur - prev) & 0xffffffff ))
+
+    awk -v d="$delta" -v eu="$energy_unit_bits" -v t0="$prev_ts" -v t1="$cur_ts" 'BEGIN {
+        dt = t1 - t0;
+        if (dt <= 0) dt = 1;
+        energy_j = d / (2 ^ eu);
+        power_w = energy_j / dt;
+        printf "GPU RAPL: %.3f W\n", power_w;
+    }'
+
+    prev=$cur
+    prev_ts=$cur_ts
+done
