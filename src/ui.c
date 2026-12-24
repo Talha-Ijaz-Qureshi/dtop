@@ -27,7 +27,7 @@ static const char *utilColor(double u) {
 }
 
 static void printLine(const char *eol) {
-    fputs(DIM "────────────────────────────────────────────────────────────────────" RST, stdout);
+    fputs(DIM "──────────────────────────────────────────────────────────────────────" RST, stdout);
     fputs(eol, stdout);
 }
 
@@ -40,16 +40,18 @@ static void printPower(const RaplState *rapl, const BatteryInfo *bat, const char
         if (d->reg == MSR_PKG_ENERGY_STATUS) {
             pkg = d->watts;
         }
-        printf("  %-9s: %s%6.2f W%s  " DIM "avg" RST " %5.2fW  " DIM "pk" RST " %5.2fW%s", d->name, wattsColor(d->watts), d->watts, RST, raplDomainAvg(d), d->peak, eol);
+        printf("  %-9s: %s%6.2f W%s  " DIM "Average" RST " %5.2fW  " DIM "Peak" RST " %5.2fW%s", d->name, wattsColor(d->watts), d->watts, RST, raplDomainAvg(d), d->peak, eol);
     }
 
     if (bat->found) {
-        printf("  %-9s: %s%6.2f W%s  " DIM "[%s, %s%%]" RST, "Battery", wattsColor(bat->watts), bat->watts, RST, bat->status, bat->cap);
+        printf("  %-9s: %s%6.2f W%s  " DIM "%s, %s%%" RST, "Battery", wattsColor(bat->watts), bat->watts, RST, bat->status, bat->cap);
+        fputs(eol, stdout);
         if (pkg >= 0.0 && strcmp(bat->status, "Discharging") == 0) {
             double nonSoC = bat->watts - pkg;
-            printf(DIM "  (non-SoC ~%.2f W)" RST, nonSoC > 0.0 ? nonSoC : 0.0);
+            if (nonSoC < 0.0) nonSoC = 0.0;
+            printf("  %-9s: %s%6.2f W%s  " DIM "(Battery - Pkg)" RST, "Non-SoC", wattsColor(nonSoC), nonSoC, RST);
+            fputs(eol, stdout);
         }
-        fputs(eol, stdout);
     }
 }
 
@@ -59,21 +61,21 @@ static void printGpu(const GpuInfo *gpu, const char *eol) {
            gpu->found ? gpu->driver : "none",
            gpu->found ? gpu->cardName : "n/a", eol);
     if (gpu->hasFreq)
-        printf("  Freq     : cur " BOLD "%s" RST " MHz | act " BOLD "%s" RST " MHz  "
-               DIM "(range %s-%s MHz)" RST "%s",
+        printf("  Freq     : Requested " BOLD "%s" RST " MHz | Actual " BOLD "%s" RST " MHz  "
+               DIM "[%s-%s MHz]" RST "%s",
                gpu->cur, gpu->act, gpu->min, gpu->max, eol);
     else
         printf("  Freq     : " DIM "unavailable" RST "%s", eol);
 }
 
 static void printCoreCell(const CpuCore *c) {
-    printf("cpu%-2d [%s%s%s] %s%5.1f%%%s  %4d MHz", c->id, c->isLpe ? GREEN : YELLOW, c->isLpe ? "LPE" : "P  ", RST, utilColor(c->util), c->util, RST, c->mhz);
+    printf("cpu%-2d [%s%s%s] %s%5.1f%%%s  %4d MHz", c->id, c->isLpe ? GREEN : YELLOW, c->isLpe ? "E-core" : "P-core", RST, utilColor(c->util), c->util, RST, c->mhz);
 }
 
 static void printCpu(const CpuState *cpu, const char *eol) {
     printf(BOLD "CPU" RST "   " DIM "%s" RST "%s", cpu->model, eol);
     printf("  Total    : %s%5.1f%%%s   " DIM "EPP:" RST " %s   " DIM "Profile:" RST " %s%s", utilColor(cpu->totalUtil), cpu->totalUtil, RST, cpu->epp, cpu->profile, eol);
-    printf("  LPMD     : " DIM "cpuset:" RST " " BOLD "%s" RST "   " DIM "WLT:" RST " %s%s", cpu->cpuset, cpu->workload, eol);
+    printf("  LPMD     : " DIM "cpuset:" RST " " BOLD "%s" RST "   " DIM "Workload:" RST " %s%s", cpu->cpuset, cpu->workload, eol);
     fputs(eol, stdout);
 
     int rows = (cpu->count + 1) / 2;
@@ -103,13 +105,15 @@ void renderer(const RaplState *rapl, double dt, const GpuInfo *gpu, const Batter
     if (tui) {
         fputs("\033[H", stdout);
     }
-    printf(BOLD CYAN "dtop" RST DIM);
+    printf(RST DIM);
     printLine(eol);
     printPower(rapl, bat, eol);
     printLine(eol);
     printGpu(gpu, eol);
     printLine(eol);
     printCpu(cpu, eol);
+    printLine(eol);
+    printf(RST DIM BOLD CYAN "dtop\n");
     if (tui) {
         fputs("\033[J", stdout);
     }
