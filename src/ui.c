@@ -6,6 +6,7 @@
  */
 
 #include "ui.h"
+#include "sysfs.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -32,8 +33,11 @@ static void printLine(const char *eol) {
 }
 
 static void printPower(const RaplState *rapl, const BatteryInfo *bat, const char *eol) {
-    printf(BOLD "POWER (RAPL MSR)" RST "%s", eol);
-    double pkg = -1.0;
+    long long pl1Uw = 0, pl2Uw = 0;
+    readInt("/sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/constraint_0_power_limit_uw", &pl1Uw);
+    readInt("/sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/constraint_1_power_limit_uw", &pl2Uw);
+    printf(BOLD "POWER (RAPL MSR)" RST "  " DIM "PL1 %.1f W | PL2 %.1f W" RST "%s",
+            pl1Uw / 1e6, pl2Uw / 1e6, eol);    double pkg = -1.0;
 
     for (int i = 0; i < rapl->count; i++) {
         const RaplDomain *d = &rapl->domains[i];
@@ -74,7 +78,7 @@ static void printCoreCell(const CpuCore *c) {
 
 static void printCpu(const CpuState *cpu, const char *eol) {
     printf(BOLD "CPU" RST "   " DIM "%s" RST "%s", cpu->model, eol);
-    printf("  Total    : %s%5.1f%%%s   " DIM "EPP:" RST " %s   " DIM "Profile:" RST " %s%s", utilColor(cpu->totalUtil), cpu->totalUtil, RST, cpu->epp, cpu->profile, eol);
+    printf("  Total    : %s%5.1f%%%s   " DIM "EPP:" RST " %s   " DIM "Platform Profile:" RST " %s%s", utilColor(cpu->totalUtil), cpu->totalUtil, RST, cpu->epp, cpu->profile, eol);
     printf("  LPMD     : " DIM "cpuset:" RST " " BOLD "%s" RST "   " DIM "Workload:" RST " %s%s", cpu->cpuset, cpu->workload, eol);
     fputs(eol, stdout);
 

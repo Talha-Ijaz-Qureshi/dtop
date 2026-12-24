@@ -46,7 +46,6 @@ This monitor was primarily coded around Intel Lunar Lake (Ultra 7 258V), so its 
 
 ## To do
 
-- Print configured PL1/2 values
 - Make it not ugly as shit
 - No idea, hunt for bugs
 
