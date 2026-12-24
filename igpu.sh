@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-
-<<<<<<< HEAD
-=======
 # Dynamic Top | dtop
 # Copyright (c) 2026 - Talha "tal" Ijaz
 # Licensed under the GNU General Public License v3.0. See LICENSE file in the project root.
 # https://github.com/Talha-Ijaz-Qureshi/dtop
 
->>>>>>> 9513050 (behold, ocd and adhd)
 # Print the iGPU's wattages
 # Install msr-tools from ur package manager
 # chmod +x igpu.sh && ./igpu.sh
