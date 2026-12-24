@@ -92,6 +92,17 @@ static const char *workloadLabel(const char *idx) {
     return idx;
 }
 
+static bool loadAtomRange(int *coreStart, int *coreStop) {
+    char buf[128];
+    if (!readText("/sys/devices/cpu_atom/cpus", buf, sizeof(buf))) return false;
+
+    int val1 = 0, val2 = -1;
+    if (sscanf(buf, "%d-%d", &val1, &val2) < 1) return false;
+    *coreStart = val1;
+    *coreStop  = val2;
+    return true;
+}
+
 void cpuInit(CpuState *cpu) {
     memset(cpu, 0, sizeof(*cpu));
     readCpuModel(cpu->model, sizeof(cpu->model));
@@ -109,10 +120,13 @@ void cpuInit(CpuState *cpu) {
             globalMax = maxKhz[cid];
         }
     }
+    int atomStart = -1, atomStop = -1;
+    bool hasAtom = loadAtomRange(&atomStart, &atomStop);
 
     for (int i = 0; i < cpu->count; i++) {
+        int cid = cpu->cores[i].id;
         long long k = maxKhz[cpu->cores[i].id];
-        cpu->cores[i].isLpe = (globalMax > 0 && k > 0 && k < globalMax * 0.9);
+        cpu->cores[i].isLpe = hasAtom ? (cid >= atomStart && cid <= atomStop) : (globalMax > 0 && k > 0 && k < globalMax * 0.9);
     }
 
     readProcStatus(&cpu->prevTotal, cpu->prevCore);

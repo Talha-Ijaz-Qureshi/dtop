@@ -31,7 +31,7 @@ static int openMsr(void) {
         }
     }
     if (fd < 0) {
-        fprintf(stderr, "Escalated privilages required to read msr %s", strerror(errno));
+        fprintf(stderr, "Escalated privilages required to read msr %s\n", strerror(errno));
     }
     return fd;
 }
