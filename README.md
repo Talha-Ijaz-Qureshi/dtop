@@ -21,6 +21,7 @@ To build and install from source
 
 ```bash
 git clone https://github.com/Talha-Ijaz-Qureshi/dtop
+cd ~/dtop
 make
 sudo make install
 sudo dtop
